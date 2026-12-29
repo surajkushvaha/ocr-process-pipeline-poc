@@ -1,20 +1,22 @@
-import { computed, Directive, input } from '@angular/core';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { Directive } from '@angular/core';
+import { classes } from '@spartan-ng/helm/utils';
+import { provideScrollbarOptions } from 'ngx-scrollbar';
 
 @Directive({
-	selector: 'ng-scrollbar[hlm],ng-scrollbar[hlmScrollbar]',
-	host: {
-		'data-slot': 'scroll-area',
-		'[class]': '_computedClass()',
-		'[style.--scrollbar-border-radius]': '100 + "px"',
-		'[style.--scrollbar-offset]': '3',
-		'[style.--scrollbar-thumb-color]': '"var(--border)"',
-		'[style.--scrollbar-thumb-hover-color]': '"var(--border)"',
-		'[style.--scrollbar-thickness]': '7',
-	},
+  selector: 'ng-scrollbar[hlm],ng-scrollbar[hlmScrollbar]',
+  exportAs: 'hlmScrollArea',
+  providers: [provideScrollbarOptions({ visibility: 'hover' })],
+  host: {
+    'data-slot': 'scroll-area',
+    '[style.--scrollbar-thumb-color]': '"var(--border)"',
+    '[style.--scrollbar-thumb-hover-color]': '"var(--border)"',
+    '[style.--scrollbar-track-color]': '"transparent"',
+    '[style.--scrollbar-track-thickness]': '"0.625rem"',
+    '[style.--scrollbar-track-offset]': '"1.5px"',
+  },
 })
 export class HlmScrollArea {
-	protected readonly _computedClass = computed(() => hlm('block', this.userClass()));
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
+  constructor() {
+    classes(() => 'rounded-md [--scrollbar-thumb-shape:9999px] block');
+  }
 }

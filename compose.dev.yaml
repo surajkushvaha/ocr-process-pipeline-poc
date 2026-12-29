@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # Development environment with hot reload
   flask-app-dev:
@@ -8,12 +6,11 @@ services:
       dockerfile: Dockerfile.dev
     container_name: ocr-flask-dev
     environment:
-      - FLASK_ENV=development
       - FLASK_DEBUG=1
       - PORT=5000
     ports:
-      - "5000:5000"
-      - "4200:4200"
+      - "127.0.0.1:5000:5000"
+      - "127.0.0.1:4200:4200"
     volumes:
       - ./backend:/app/backend
       - ./frontend:/app/frontend
@@ -26,10 +23,10 @@ services:
 
   # Redis for development
   redis-dev:
-    image: redis:7-alpine
+    image: redis:8-alpine
     container_name: ocr-redis-dev
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     networks:
       - ocr-network-dev
 
@@ -42,7 +39,7 @@ services:
       - POSTGRES_USER=dev_user
       - POSTGRES_PASSWORD=dev_password
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres-dev-data:/var/lib/postgresql/data
     networks:

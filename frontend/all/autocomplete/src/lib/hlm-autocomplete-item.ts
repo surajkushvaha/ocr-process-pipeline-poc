@@ -1,30 +1,37 @@
-import { computed, Directive, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCheck } from '@ng-icons/lucide';
 import { BrnAutocompleteItem } from '@spartan-ng/brain/autocomplete';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { classes } from '@spartan-ng/helm/utils';
 
-@Directive({
-	selector: 'button[hlmAutocompleteItem],button[hlm-autocomplete-item]',
-	hostDirectives: [
-		{
-			directive: BrnAutocompleteItem,
-			inputs: ['value', 'disabled', 'id'],
-			outputs: ['selected'],
-		},
-	],
-	host: {
-		'[class]': '_computedClass()',
-	},
+@Component({
+  selector: 'hlm-autocomplete-item',
+  exportAs: 'hlmAutocompleteItem',
+  imports: [NgIcon],
+  providers: [provideIcons({ lucideCheck })],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  hostDirectives: [{ directive: BrnAutocompleteItem, inputs: ['id', 'disabled', 'value'] }],
+  host: { 'data-slot': 'autocomplete-item' },
+  template: `
+    <ng-content />
+    @if (_active()) {
+      <ng-icon
+        name="lucideCheck"
+        class="absolute end-2 flex items-center justify-center text-[length:--spacing(4)]"
+        aria-hidden="true"
+      />
+    }
+  `,
 })
 export class HlmAutocompleteItem {
-	/** The user defined class  */
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
+  private readonly _brnAutocompleteItem = inject(BrnAutocompleteItem);
 
-	/** The styles to apply  */
-	protected readonly _computedClass = computed(() =>
-		hlm(
-			`data-[selected]:bg-accent data-[selected=true]:text-accent-foreground [&>ng-icon:not([class*='text-'])]:text-muted-foreground relative flex w-full cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[hidden]:hidden [&>ng-icon]:pointer-events-none [&>ng-icon]:shrink-0 [&>ng-icon:not([class*='text-'])]:text-base`,
-			this.userClass(),
-		),
-	);
+  protected readonly _active = this._brnAutocompleteItem.active;
+
+  constructor() {
+    classes(
+      () =>
+        'data-highlighted:bg-accent data-highlighted:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm relative flex w-full cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-hidden:hidden [&_ng-icon]:pointer-events-none [&_ng-icon]:shrink-0',
+    );
+  }
 }

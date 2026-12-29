@@ -13,7 +13,6 @@ metadata:
   name: flask-app-config-dev
   namespace: ocr-pipeline-dev
 data:
-  FLASK_ENV: "development"
   FLASK_DEBUG: "1"
   PORT: "5000"
 

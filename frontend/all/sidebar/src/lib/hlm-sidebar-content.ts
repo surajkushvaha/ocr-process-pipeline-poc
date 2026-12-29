@@ -1,21 +1,19 @@
-import { computed, Directive, input } from '@angular/core';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { Directive } from '@angular/core';
+import { classes } from '@spartan-ng/helm/utils';
 
 @Directive({
-	selector: '[hlmSidebarContent],hlm-sidebar-content',
-	host: {
-		'data-slot': 'sidebar-content',
-		'data-sidebar': 'content',
-		'[class]': '_computedClass()',
-	},
+  selector: '[hlmSidebarContent],hlm-sidebar-content',
+  exportAs: 'hlmSidebarContent',
+  host: {
+    'data-slot': 'sidebar-content',
+    'data-sidebar': 'content',
+  },
 })
 export class HlmSidebarContent {
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
-	protected readonly _computedClass = computed(() =>
-		hlm(
-			'flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden',
-			this.userClass(),
-		),
-	);
+  constructor() {
+    classes(
+      () =>
+        'no-scrollbar gap-2 flex min-h-0 flex-1 flex-col overflow-auto group-data-[collapsible=icon]:overflow-hidden',
+    );
+  }
 }

@@ -1,208 +1,260 @@
-import type { BooleanInput } from '@angular/cdk/coercion';
+import type { BooleanInput, NumberInput } from '@angular/cdk/coercion';
 import {
-	booleanAttribute,
-	ChangeDetectionStrategy,
-	Component,
-	computed,
-	forwardRef,
-	input,
-	linkedSignal,
-	output,
-	signal,
-	untracked,
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  contentChild,
+  forwardRef,
+  input,
+  linkedSignal,
+  numberAttribute,
+  output,
+  signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { provideIcons } from '@ng-icons/core';
-import { lucideChevronDown } from '@ng-icons/lucide';
-import type { BrnDialogState } from '@spartan-ng/brain/dialog';
+import {
+  type BrnDatePickerBase,
+  BrnDatePickerTriggerToken,
+  provideBrnDatePicker,
+} from '@spartan-ng/brain/date-picker';
+import { BrnFieldControl, provideBrnLabelable } from '@spartan-ng/brain/field';
 import type { ChangeFn, TouchFn } from '@spartan-ng/brain/forms';
-import { BrnPopoverImports } from '@spartan-ng/brain/popover';
+import type { BrnOverlayState } from '@spartan-ng/brain/overlay';
+import { BrnPopover, type BrnPopoverAlign } from '@spartan-ng/brain/popover';
 import { HlmCalendarRange } from '@spartan-ng/helm/calendar';
-import { HlmIconImports } from '@spartan-ng/helm/icon';
 import { HlmPopoverImports } from '@spartan-ng/helm/popover';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
 import { injectHlmDateRangePickerConfig } from './hlm-date-range-picker.token';
 
 export const HLM_DATE_RANGE_PICKER_VALUE_ACCESSOR = {
-	provide: NG_VALUE_ACCESSOR,
-	useExisting: forwardRef(() => HlmDateRangePicker),
-	multi: true,
+  provide: NG_VALUE_ACCESSOR,
+  useExisting: forwardRef(() => HlmDateRangePicker),
+  multi: true,
 };
 
-let nextId = 0;
-
 @Component({
-	selector: 'hlm-date-range-picker',
-	imports: [HlmIconImports, BrnPopoverImports, HlmPopoverImports, HlmCalendarRange],
-	providers: [HLM_DATE_RANGE_PICKER_VALUE_ACCESSOR, provideIcons({ lucideChevronDown })],
-	changeDetection: ChangeDetectionStrategy.OnPush,
-	host: {
-		class: 'block',
-	},
-	template: `
-		<hlm-popover
-			sideOffset="5"
-			[state]="_popoverState()"
-			(stateChanged)="_popoverState.set($event)"
-			(closed)="_onClose()"
-		>
-			<button
-				[id]="buttonId()"
-				type="button"
-				[class]="_computedClass()"
-				[disabled]="_mutableDisabled()"
-				hlmPopoverTrigger
-			>
-				<span class="truncate">
-					@if (_formattedDate(); as formattedDate) {
-						{{ formattedDate }}
-					} @else {
-						<ng-content />
-					}
-				</span>
+  selector: 'hlm-date-range-picker',
+  exportAs: 'hlmDateRangePicker',
+  imports: [HlmPopoverImports, HlmCalendarRange],
+  providers: [
+    HLM_DATE_RANGE_PICKER_VALUE_ACCESSOR,
+    provideBrnDatePicker(HlmDateRangePicker),
+    provideBrnLabelable(HlmDateRangePicker),
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  hostDirectives: [BrnFieldControl],
+  host: { class: 'block' },
+  template: `
+    <hlm-popover
+      [align]="align()"
+      sideOffset="5"
+      [state]="_popoverState()"
+      (stateChanged)="_onStateChange($event)"
+    >
+      <ng-content />
 
-				<ng-icon hlm size="sm" name="lucideChevronDown" />
-			</button>
-
-			<div hlmPopoverContent class="w-auto p-0" *brnPopoverContent="let ctx">
-				<hlm-calendar-range
-					calendarClass="border-0 rounded-none"
-					[startDate]="_start()"
-					[captionLayout]="captionLayout()"
-					[endDate]="_end()"
-					[min]="min()"
-					[max]="max()"
-					[disabled]="_mutableDisabled()"
-					(startDateChange)="_handleStartDayChange($event)"
-					(endDateChange)="_handleEndDateChange($event)"
-				/>
-			</div>
-		</hlm-popover>
-	`,
+      <hlm-popover-content class="w-fit p-0" *hlmPopoverPortal="let ctx">
+        <ng-content select="[hlmDatePickerHeader]" />
+        <hlm-calendar-range
+          class="rounded-none border-0"
+          [startDate]="_start()"
+          [captionLayout]="captionLayout()"
+          [numberOfMonths]="numberOfMonths()"
+          [endDate]="_end()"
+          [min]="minDate()"
+          [max]="maxDate()"
+          [disabled]="_disabled()"
+          (startDateChange)="_handleStartDayChange($event)"
+          (endDateChange)="_handleEndDateChange($event)"
+        />
+        <ng-content select="[hlmDatePickerFooter]" />
+      </hlm-popover-content>
+    </hlm-popover>
+  `,
 })
-export class HlmDateRangePicker<T> implements ControlValueAccessor {
-	private readonly _config = injectHlmDateRangePickerConfig<T>();
+export class HlmDateRangePicker<T> implements BrnDatePickerBase<[T, T]>, ControlValueAccessor {
+  private readonly _config = injectHlmDateRangePickerConfig<T>();
 
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
-	protected readonly _computedClass = computed(() =>
-		hlm(
-			'ring-offset-background border-input bg-background hover:bg-accent dark:bg-input/30 dark:hover:bg-input/50 hover:text-accent-foreground inline-flex h-9 w-[280px] cursor-default items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm font-normal whitespace-nowrap transition-all disabled:pointer-events-none disabled:opacity-50',
-			'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
-			'disabled:pointer-events-none disabled:opacity-50',
-			'[&_ng-icon]:pointer-events-none [&_ng-icon]:shrink-0',
-			this.userClass(),
-		),
-	);
+  public readonly popover = viewChild.required(BrnPopover);
 
-	/** The id of the button that opens the date picker. */
-	public readonly buttonId = input<string>(`hlm-date-picker-range-${++nextId}`);
+  private readonly _trigger = contentChild(BrnDatePickerTriggerToken);
 
-	/** Show dropdowns to navigate between months or years. */
-	public readonly captionLayout = input<'dropdown' | 'label' | 'dropdown-months' | 'dropdown-years'>('label');
+  public readonly align = input<BrnPopoverAlign>('center');
 
-	/** The minimum date that can be selected.*/
-	public readonly min = input<T>();
+  /** Show dropdowns to navigate between months or years. */
+  public readonly captionLayout = input<
+    'dropdown' | 'label' | 'dropdown-months' | 'dropdown-years'
+  >('label');
 
-	/** The maximum date that can be selected. */
-	public readonly max = input<T>();
+  /** The number of months to display in the calendar. */
+  public readonly numberOfMonths = input<number, NumberInput>(this._config.numberOfMonths, {
+    transform: numberAttribute,
+  });
 
-	/** Determine if the date picker is disabled. */
-	public readonly disabled = input<boolean, BooleanInput>(false, {
-		transform: booleanAttribute,
-	});
+  /** The minimum date that can be selected.*/
+  public readonly minDate = input<T>();
 
-	/** The selected value. */
-	public readonly date = input<[T, T]>();
+  /** The maximum date that can be selected. */
+  public readonly maxDate = input<T>();
 
-	protected readonly _mutableDate = linkedSignal(this.date);
+  /** Determine if the date picker is disabled. */
+  public readonly disabled = input<boolean, BooleanInput>(false, {
+    transform: booleanAttribute,
+  });
 
-	protected readonly _start = linkedSignal(() => this._mutableDate()?.[0]);
-	protected readonly _end = linkedSignal(() => this._mutableDate()?.[1]);
+  /** The selected value. */
+  public readonly date = input<[T, T]>();
 
-	/** If true, the date picker will close when the end date is selected */
-	public readonly autoCloseOnEndSelection = input<boolean, BooleanInput>(this._config.autoCloseOnEndSelection, {
-		transform: booleanAttribute,
-	});
+  protected readonly _mutableDate = linkedSignal(this.date);
 
-	/** Defines how the date should be displayed in the UI.  */
-	public readonly formatDates = input<(dates: [T | undefined, T | undefined]) => string>(this._config.formatDates);
+  protected readonly _start = linkedSignal(() => this._mutableDate()?.[0]);
+  protected readonly _end = linkedSignal(() => this._mutableDate()?.[1]);
 
-	/** Defines how the date should be transformed before saving to model/form. */
-	public readonly transformDates = input<(date: [T, T]) => [T, T]>(this._config.transformDates);
+  /** If true, the date picker will close when the end date is selected */
+  public readonly autoCloseOnEndSelection = input<boolean, BooleanInput>(
+    this._config.autoCloseOnEndSelection,
+    {
+      transform: booleanAttribute,
+    },
+  );
 
-	protected readonly _popoverState = signal<BrnDialogState | null>(null);
+  /** Defines how the date should be displayed in the UI.  */
+  public readonly formatDates = input<(dates: [T | null, T | null]) => string>(
+    this._config.formatDates,
+  );
 
-	protected readonly _mutableDisabled = linkedSignal(this.disabled);
+  /** Defines how the date should be transformed before saving to model/form. */
+  public readonly transformDates = input<(date: [T, T]) => [T, T]>(this._config.transformDates);
 
-	protected readonly _formattedDate = computed(() => {
-		const start = this._start();
-		const end = this._end();
-		return start || end ? this.formatDates()([start, end]) : undefined;
-	});
+  protected readonly _popoverState = signal<BrnOverlayState | null>(null);
 
-	public readonly dateChange = output<[T, T] | null>();
+  protected readonly _disabled = linkedSignal(this.disabled);
 
-	protected _onChange?: ChangeFn<[T, T] | null>;
-	protected _onTouched?: TouchFn;
+  /** @internal The disabled state as a readonly signal */
+  public readonly disabledState = this._disabled.asReadonly();
 
-	protected _handleStartDayChange(value: T) {
-		this._start.set(value);
-	}
+  public readonly formattedDate = computed(() => {
+    const start = this._start();
+    const end = this._end();
+    return start || end ? this.formatDates()([start ?? null, end ?? null]) : undefined;
+  });
 
-	protected _handleEndDateChange(value: T): void {
-		this._end.set(value);
-		if (this._mutableDisabled()) return;
+  public readonly dateChange = output<[T, T] | null>();
 
-		const start = this._start();
-		if (start && value) {
-			const transformedDates = this.transformDates()([start, value]);
-			this._mutableDate.set(transformedDates);
-			this.dateChange.emit(transformedDates);
-			this._onChange?.(transformedDates);
+  public readonly labelableId = computed(() => this._trigger()?.triggerId());
 
-			if (this.autoCloseOnEndSelection()) {
-				this._popoverState.set('closed');
-			}
-		}
-	}
+  public readonly hasDate = computed(() => !!this._start() || !!this._end());
 
-	/** CONTROL VALUE ACCESSOR */
-	public writeValue(value: [T, T] | null): void {
-		untracked(() => {
-			if (!value) {
-				this._mutableDate.set(undefined);
-			} else {
-				this._mutableDate.set(this.transformDates()(value));
-			}
-		});
-	}
+  /** @internal The current raw value, used by inputs to reformat on focus. */
+  public readonly value = computed(() => this._mutableDate() ?? null);
 
-	public registerOnChange(fn: ChangeFn<[T, T] | null>): void {
-		this._onChange = fn;
-	}
+  protected _onChange?: ChangeFn<[T, T] | null>;
+  protected _onTouched?: TouchFn;
 
-	public registerOnTouched(fn: TouchFn): void {
-		this._onTouched = fn;
-	}
+  protected _onStateChange(state: BrnOverlayState) {
+    this._popoverState.set(state);
+    if (state === 'closed') {
+      this._onClose();
+      this._onTouched?.();
+    }
+  }
 
-	public setDisabledState(isDisabled: boolean): void {
-		this._mutableDisabled.set(isDisabled);
-	}
+  protected _handleStartDayChange(value: T | undefined) {
+    this._start.set(value);
+  }
 
-	public open() {
-		this._popoverState.set('open');
-	}
+  protected _handleEndDateChange(value: T | undefined): void {
+    this._end.set(value);
+    if (this._disabled()) return;
 
-	public close() {
-		this._popoverState.set('closed');
-	}
+    const start = this._start();
+    if (start && value) {
+      const transformedDates = this.transformDates()([start, value]);
+      this._mutableDate.set(transformedDates);
+      this.dateChange.emit(transformedDates);
+      this._onChange?.(transformedDates);
 
-	protected _onClose(): void {
-		const dates = this._mutableDate();
-		if (this._start() && !this._end() && dates) {
-			this._start.set(dates[0]);
-			this._end.set(dates[1]);
-		}
-	}
+      if (this.autoCloseOnEndSelection()) {
+        this._popoverState.set('closed');
+      }
+    }
+  }
+
+  /**
+   * Commit a range to the picker. Updates the internal model, notifies form
+   * controls, and emits `dateChange`. Intended to be called from a text input
+   * that parses user-entered values. Pass `null` to clear the range.
+   */
+  public updateDate(value: [T, T] | null) {
+    if (this._disabled()) return;
+
+    if (!value) {
+      this._mutableDate.set(undefined);
+      this._start.set(undefined);
+      this._end.set(undefined);
+      this._onChange?.(null);
+      this.dateChange.emit(null);
+      return;
+    }
+
+    const transformedDates = this.transformDates()(value);
+    this._mutableDate.set(transformedDates);
+    this._start.set(transformedDates[0]);
+    this._end.set(transformedDates[1]);
+    this._onChange?.(transformedDates);
+    this.dateChange.emit(transformedDates);
+  }
+
+  public touched(): void {
+    this._onTouched?.();
+  }
+
+  /** CONTROL VALUE ACCESSOR */
+  public writeValue(value: [T, T] | null): void {
+    untracked(() => {
+      if (!value) {
+        this._mutableDate.set(undefined);
+      } else {
+        this._mutableDate.set(this.transformDates()(value));
+      }
+    });
+  }
+
+  public registerOnChange(fn: ChangeFn<[T, T] | null>): void {
+    this._onChange = fn;
+  }
+
+  public registerOnTouched(fn: TouchFn): void {
+    this._onTouched = fn;
+  }
+
+  public setDisabledState(isDisabled: boolean): void {
+    this._disabled.set(isDisabled);
+  }
+
+  public open() {
+    this._popoverState.set('open');
+  }
+
+  public close() {
+    this._popoverState.set('closed');
+  }
+
+  public reset() {
+    this._mutableDate.set(undefined);
+    this._start.set(undefined);
+    this._end.set(undefined);
+    this._onChange?.(null);
+    this.dateChange.emit(null);
+  }
+
+  protected _onClose(): void {
+    const dates = this._mutableDate();
+    if (this._start() && !this._end() && dates) {
+      this._start.set(dates[0]);
+      this._end.set(dates[1]);
+    }
+  }
 }

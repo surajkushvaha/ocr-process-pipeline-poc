@@ -1,24 +1,23 @@
-import { Directive, computed, input } from '@angular/core';
+import { Directive } from '@angular/core';
 import { BrnAccordionItem } from '@spartan-ng/brain/accordion';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { classes } from '@spartan-ng/helm/utils';
 
 @Directive({
-	selector: '[hlmAccordionItem],brn-accordion-item[hlm],hlm-accordion-item',
-	hostDirectives: [
-		{
-			directive: BrnAccordionItem,
-			inputs: ['isOpened'],
-			outputs: ['openedChange'],
-		},
-	],
-	host: {
-		'[class]': '_computedClass()',
-	},
+  selector: '[hlmAccordionItem],hlm-accordion-item',
+  exportAs: 'hlmAccordionItem',
+  hostDirectives: [
+    {
+      directive: BrnAccordionItem,
+      inputs: ['isOpened', 'disabled'],
+      outputs: ['openedChange'],
+    },
+  ],
+  host: {
+    'data-slot': 'accordion-item',
+  },
 })
 export class HlmAccordionItem {
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
-	protected readonly _computedClass = computed(() =>
-		hlm('border-border flex flex-1 flex-col border-b', this.userClass()),
-	);
+  constructor() {
+    classes(() => 'not-last:border-b flex flex-col');
+  }
 }

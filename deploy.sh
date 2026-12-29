@@ -176,6 +176,14 @@ deploy_kubernetes() {
         exit 1
     fi
     
+    # The production database password is generated here, not committed
+    if [ "$env" != "dev" ] && ! kubectl get secret flask-app-secret -n $namespace &> /dev/null; then
+        kubectl create secret generic flask-app-secret -n $namespace \
+            --from-literal=POSTGRES_USER=ocr_user \
+            --from-literal=POSTGRES_DB=ocr_db \
+            --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)" || exit 1
+    fi
+    
     # Wait for pods
     echo ""
     echo "6. Waiting for pods to be ready..."

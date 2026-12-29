@@ -1,4 +1,5 @@
 # split_upload.py
+import re
 import shutil
 from pathlib import Path
 from typing import Dict
@@ -6,11 +7,17 @@ from fastapi import FastAPI, File, UploadFile, Form, HTTPException
 from pydantic import BaseModel
 import threading
 
+from .constants import Constants
+from .ocr.utils import allowed_file
+
 
 BASE_UPLOAD_DIR = Path("./uploads")
 TEMP_DIR = BASE_UPLOAD_DIR / "temp"
 BASE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
+
+MAX_UPLOAD_BYTES = Constants.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+FILE_ID_PATTERN = re.compile(r"[A-Za-z0-9-]{1,64}")
 
 # Simple in-memory lock map to avoid race when merging same fileId concurrently.
 _lock_map: Dict[str, threading.Lock] = {}
@@ -31,6 +38,16 @@ def get_lock_for_file(file_id: str) -> threading.Lock:
         if file_id not in _lock_map:
             _lock_map[file_id] = threading.Lock()
         return _lock_map[file_id]
+
+
+def check_names(order: int, file_id: str, file_name: str) -> None:
+    """The names become part of a path, so they must not contain one."""
+    if order < 0 or not FILE_ID_PATTERN.fullmatch(file_id):
+        raise HTTPException(status_code=400, detail="invalid order or fileId")
+    if "\0" in file_name or re.split(r"[\\/]", file_name)[-1] != file_name:
+        raise HTTPException(status_code=400, detail="invalid fileName")
+    if not allowed_file(file_name, Constants.ALLOWED_FILE_TYPES):
+        raise HTTPException(status_code=400, detail="file type not allowed")
 
 
 def temp_chunk_name(order: int, file_id: str) -> str:
@@ -58,6 +75,8 @@ async def split_upload(
       - fileName (str)
       - chunk (file contents of this chunk)
     """
+    check_names(order, fileId, fileName)
+
     metadata = Metadata(
         order=order,
         fileId=fileId,
@@ -69,6 +88,11 @@ async def split_upload(
 
     # Save chunk
     chunk_path = TEMP_DIR / temp_chunk_name(metadata.order, metadata.fileId)
+    stored = sum(
+        p.stat().st_size
+        for p in TEMP_DIR.glob(f"*_{metadata.fileId}.chunk")
+        if p != chunk_path
+    )
     try:
         # write chunk to temp file
         with open(chunk_path, "wb") as f:
@@ -76,12 +100,17 @@ async def split_upload(
                 data = await chunk.read(1024 * 1024)
                 if not data:
                     break
+                stored += len(data)
+                if stored > MAX_UPLOAD_BYTES:
+                    raise HTTPException(status_code=413, detail="file too large")
                 f.write(data)
-    except Exception as e:
+    except HTTPException:
+        chunk_path.unlink(missing_ok=True)
+        raise
+    except Exception:
         # remove partial file if any
-        if chunk_path.exists():
-            chunk_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=400, detail=f"error saving chunk: {e}")
+        chunk_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=400, detail="error saving chunk")
 
     # Acquire per-file lock for merge-check and potential merge operation
     file_lock = get_lock_for_file(metadata.fileId)
@@ -132,14 +161,14 @@ async def split_upload(
 
             chunks_sorted = sorted(chunks, key=order_from_name)
 
-            final_path = BASE_UPLOAD_DIR / f"merged_{metadata.fileName}"
+            final_path = BASE_UPLOAD_DIR / f"merged_{metadata.fileId}_{metadata.fileName}"
             try:
                 with open(final_path, "wb") as final_f:
                     for p in chunks_sorted:
                         with open(p, "rb") as pf:
                             shutil.copyfileobj(pf, final_f)
-            except Exception as e:
-                raise HTTPException(status_code=400, detail=f"error merging file: {e}")
+            except Exception:
+                raise HTTPException(status_code=400, detail="error merging file")
 
             # Cleanup temp chunks
             for p in chunks:
@@ -153,7 +182,7 @@ async def split_upload(
             with _lock_map_lock:
                 _lock_map.pop(metadata.fileId, None)
 
-            return {"status": "merged", "path": str(final_path)}
+            return {"status": "merged", "name": final_path.name}
 
     # If we reach here: saved chunk, but not enough chunks/bytes yet
-    return {"status": "stored", "chunk_path": str(chunk_path), "total_bytes_received": total_bytes}
+    return {"status": "stored", "total_bytes_received": total_bytes}

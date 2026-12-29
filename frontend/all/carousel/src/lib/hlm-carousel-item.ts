@@ -1,22 +1,23 @@
-import { computed, Directive, inject, input } from '@angular/core';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { Directive, inject } from '@angular/core';
+import { classes } from '@spartan-ng/helm/utils';
 import { HlmCarousel } from './hlm-carousel';
 
 @Directive({
-	selector: '[hlmCarouselItem],hlm-carousel-item',
-	host: {
-		'data-slot': 'carousel-item',
-		'[class]': '_computedClass()',
-		role: 'group',
-		'aria-roledescription': 'slide',
-	},
+  selector: '[hlmCarouselItem],hlm-carousel-item',
+  exportAs: 'hlmCarouselItem',
+  host: {
+    'data-slot': 'carousel-item',
+    role: 'group',
+    'aria-roledescription': 'slide',
+  },
 })
 export class HlmCarouselItem {
-	private readonly _orientation = inject(HlmCarousel).orientation;
+  private readonly _orientation = inject(HlmCarousel).orientation;
 
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
-	protected readonly _computedClass = computed(() =>
-		hlm('min-w-0 shrink-0 grow-0 basis-full', this._orientation() === 'horizontal' ? 'pl-4' : 'pt-4', this.userClass()),
-	);
+  constructor() {
+    classes(() => [
+      'min-w-0 shrink-0 grow-0 basis-full',
+      this._orientation() === 'horizontal' ? 'pl-4' : 'pt-4',
+    ]);
+  }
 }

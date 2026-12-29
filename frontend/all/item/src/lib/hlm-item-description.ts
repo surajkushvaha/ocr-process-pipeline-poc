@@ -1,21 +1,16 @@
-import { computed, Directive, input } from '@angular/core';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { Directive } from '@angular/core';
+import { classes } from '@spartan-ng/helm/utils';
 
 @Directive({
-	selector: 'p[hlmItemDescription]',
-	host: {
-		'data-slot': 'item-description',
-		'[class]': '_computedClass()',
-	},
+  selector: '[hlmItemDescription],hlm-item-description',
+  exportAs: 'hlmItemDescription',
+  host: { 'data-slot': 'item-description' },
 })
 export class HlmItemDescription {
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
-	protected readonly _computedClass = computed(() =>
-		hlm(
-			'text-muted-foreground line-clamp-2 text-sm leading-normal font-normal text-balance',
-			'[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4',
-			this.userClass(),
-		),
-	);
+  constructor() {
+    classes(
+      () =>
+        'text-muted-foreground text-start text-sm leading-normal group-data-[size=xs]/item:text-xs [&>a:hover]:text-primary line-clamp-2 flex font-normal [&>a]:underline [&>a]:underline-offset-4',
+    );
+  }
 }

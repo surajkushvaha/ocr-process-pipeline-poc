@@ -1,15 +1,13 @@
-import { computed, Directive, input } from '@angular/core';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { Directive } from '@angular/core';
+import { classes } from '@spartan-ng/helm/utils';
 
 @Directive({
-	selector: '[hlmSheetHeader],hlm-sheet-header',
-	host: {
-		'data-slot': 'sheet-header',
-		'[class]': '_computedClass()',
-	},
+  selector: '[hlmSheetHeader],hlm-sheet-header',
+  exportAs: 'hlmSheetHeader',
+  host: { 'data-slot': 'sheet-header' },
 })
 export class HlmSheetHeader {
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
-	protected readonly _computedClass = computed(() => hlm('flex flex-col gap-1.5 p-4', this.userClass()));
+  constructor() {
+    classes(() => 'gap-1.5 p-4 flex flex-col');
+  }
 }

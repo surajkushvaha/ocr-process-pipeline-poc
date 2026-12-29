@@ -1,6 +1,6 @@
 # Dockerfile for development with hot reload
 
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 
@@ -17,16 +17,16 @@ RUN curl -fsSL https://bun.sh/install | bash
 ENV PATH="/root/.bun/bin:$PATH"
 
 # Copy dependency files
-COPY pyproject.toml ./
+COPY pyproject.toml uv.lock ./
 COPY frontend/package.json frontend/bun.lock* ./frontend/
 
 # Install Python dependencies
-RUN pip install --no-cache-dir --upgrade pip uv && \
-    uv pip install --system -r pyproject.toml
+RUN pip install --no-cache-dir uv && \
+    uv sync --frozen --no-install-project
 
 # Install Angular dependencies with Bun
 WORKDIR /app/frontend
-RUN bun install
+RUN bun install --frozen-lockfile
 
 WORKDIR /app
 
@@ -37,13 +37,13 @@ COPY . .
 RUN mkdir -p /app/uploads /app/logs
 
 # Set environment variables
-ENV PYTHONUNBUFFERED=1 \
-    FLASK_APP=backend.main \
-    FLASK_ENV=development \
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    HOST=0.0.0.0 \
     PORT=5000
 
 # Expose ports
 EXPOSE 5000 4200
 
 # Run both Flask and Angular in development mode
-CMD ["sh", "-c", "cd frontend && bun run start & python -m backend.main"]
+CMD ["sh", "-c", "cd frontend && bun run start --host 0.0.0.0 & python -m backend.main"]

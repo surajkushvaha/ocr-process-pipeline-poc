@@ -1,28 +1,21 @@
-import { computed, Directive, input } from '@angular/core';
+import { Directive, computed } from '@angular/core';
 import { BrnProgressIndicator, injectBrnProgress } from '@spartan-ng/brain/progress';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { classes } from '@spartan-ng/helm/utils';
 
 @Directive({
-	selector: '[hlmProgressIndicator],hlm-progress-indicator',
-	hostDirectives: [BrnProgressIndicator],
-	host: {
-		'[class]': '_computedClass()',
-		'[class.animate-indeterminate]': '_indeterminate()',
-		'[style.transform]': '_transform()',
-	},
+  selector: '[hlmProgressIndicator],hlm-progress-indicator',
+  exportAs: 'hlmProgressIndicator',
+  hostDirectives: [BrnProgressIndicator],
+  host: {
+    'data-slot': 'progress-indicator',
+    '[class.animate-indeterminate]': '_indeterminate()',
+  },
 })
 export class HlmProgressIndicator {
-	private readonly _progress = injectBrnProgress();
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
+  private readonly _progress = injectBrnProgress();
+  protected readonly _indeterminate = computed(() => this._progress.percentage() === null);
 
-	protected readonly _computedClass = computed(() =>
-		hlm('bg-primary h-full w-full flex-1 transition-all', this.userClass()),
-	);
-
-	protected readonly _transform = computed(() => `translateX(-${100 - (this._progress.value() ?? 100)}%)`);
-
-	protected readonly _indeterminate = computed(
-		() => this._progress.value() === null || this._progress.value() === undefined,
-	);
+  constructor() {
+    classes(() => 'bg-primary h-full transition-all');
+  }
 }
