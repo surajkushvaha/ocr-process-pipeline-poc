@@ -1,17 +1,13 @@
-import { computed, Directive, input } from '@angular/core';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { Directive } from '@angular/core';
+import { classes } from '@spartan-ng/helm/utils';
 
 @Directive({
-	selector: '[hlmItemFooter],hlm-item-footer',
-	host: {
-		'data-slot': 'item-footer',
-		'[class]': '_computedClass()',
-	},
+  selector: '[hlmItemFooter],hlm-item-footer',
+  exportAs: 'hlmItemFooter',
+  host: { 'data-slot': 'item-footer' },
 })
 export class HlmItemFooter {
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
-	protected readonly _computedClass = computed(() =>
-		hlm('flex basis-full items-center justify-between gap-2', this.userClass()),
-	);
+  constructor() {
+    classes(() => 'gap-2 flex basis-full items-center justify-between');
+  }
 }

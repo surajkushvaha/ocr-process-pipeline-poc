@@ -1,20 +1,18 @@
-import { Directive, computed, input } from '@angular/core';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { Directive } from '@angular/core';
+import { BrnSwitchThumb } from '@spartan-ng/brain/switch';
+import { classes } from '@spartan-ng/helm/utils';
 
 @Directive({
-	selector: 'brn-switch-thumb[hlm],[hlmSwitchThumb]',
-	host: {
-		'[class]': '_computedClass()',
-	},
+  selector: '[hlmSwitchThumb],hlm-switch-thumb',
+  exportAs: 'hlmSwitchThumb',
+  hostDirectives: [BrnSwitchThumb],
+  host: { 'data-slot': 'switch-thumb' },
 })
 export class HlmSwitchThumb {
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
-
-	protected readonly _computedClass = computed(() =>
-		hlm(
-			'bg-background dark:group-data-[state=unchecked]:bg-foreground dark:group-data-[state=checked]:bg-primary-foreground pointer-events-none block size-4 rounded-full ring-0 transition-transform group-data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0',
-			this.userClass(),
-		),
-	);
+  constructor() {
+    classes(
+      () =>
+        'bg-background dark:data-unchecked:bg-foreground dark:data-checked:bg-primary-foreground rounded-full group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 data-unchecked:translate-x-0 data-checked:ltr:translate-x-[calc(100%-2px)] data-checked:rtl:-translate-x-[calc(100%-2px)] pointer-events-none block ring-0 transition-transform',
+    );
+  }
 }

@@ -1,16 +1,14 @@
-import { Directive, computed, input } from '@angular/core';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { Directive } from '@angular/core';
+import { classes } from '@spartan-ng/helm/utils';
 
 export const hlmLead = 'text-xl text-muted-foreground';
 
 @Directive({
-	selector: '[hlmLead]',
-	host: {
-		'[class]': '_computedClass()',
-	},
+  selector: '[hlmLead]',
+  exportAs: 'hlmLead',
 })
 export class HlmLead {
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
-	protected readonly _computedClass = computed(() => hlm(hlmLead, this.userClass()));
+  constructor() {
+    classes(() => hlmLead);
+  }
 }

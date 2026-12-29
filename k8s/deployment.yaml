@@ -15,22 +15,16 @@ metadata:
   name: flask-app-config
   namespace: ocr-pipeline
 data:
-  FLASK_ENV: "production"
   PORT: "5000"
   SERVER_NAME: "flask-app-service:5000"
 
 ---
-# Secret for sensitive data
-apiVersion: v1
-kind: Secret
-metadata:
-  name: flask-app-secret
-  namespace: ocr-pipeline
-type: Opaque
-stringData:
-  POSTGRES_USER: "ocr_user"
-  POSTGRES_PASSWORD: "ocr_password"
-  POSTGRES_DB: "ocr_db"
+# The Secret flask-app-secret is not in this file, so that no password is committed.
+# Create it once, after the namespace exists:
+#   kubectl create secret generic flask-app-secret -n ocr-pipeline \
+#     --from-literal=POSTGRES_USER=ocr_user \
+#     --from-literal=POSTGRES_DB=ocr_db \
+#     --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 
 ---
 # PersistentVolumeClaim for uploads
@@ -79,6 +73,10 @@ spec:
       labels:
         app: flask-app
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
       containers:
       - name: flask-app
         image: ocr-pipeline:latest
@@ -167,7 +165,7 @@ spec:
     spec:
       containers:
       - name: redis
-        image: redis:7-alpine
+        image: redis:8-alpine
         ports:
         - containerPort: 6379
           name: redis

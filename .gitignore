@@ -8,3 +8,8 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Local settings and runtime data
+.env
+uploads/
+logs/

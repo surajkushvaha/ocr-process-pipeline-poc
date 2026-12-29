@@ -198,6 +198,18 @@ function Deploy-Kubernetes {
         exit 1
     }
     
+    # The production database password is generated here, not committed
+    if ($Env -ne 'dev') {
+        kubectl get secret flask-app-secret -n ocr-pipeline 2>$null | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            $password = -join (1..2 | ForEach-Object { [guid]::NewGuid().ToString('N') })
+            kubectl create secret generic flask-app-secret -n ocr-pipeline `
+                --from-literal=POSTGRES_USER=ocr_user `
+                --from-literal=POSTGRES_DB=ocr_db `
+                --from-literal=POSTGRES_PASSWORD=$password
+        }
+    }
+    
     # Wait for pods
     Write-Host ""
     Write-Host "6. Waiting for pods to be ready..." -ForegroundColor Yellow

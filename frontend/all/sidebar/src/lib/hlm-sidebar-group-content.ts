@@ -1,16 +1,16 @@
-import { computed, Directive, input } from '@angular/core';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { Directive } from '@angular/core';
+import { classes } from '@spartan-ng/helm/utils';
 
 @Directive({
-	selector: 'div[hlmSidebarGroupContent]',
-	host: {
-		'data-slot': 'sidebar-group-content',
-		'data-sidebar': 'group-content',
-		'[class]': '_computedClass()',
-	},
+  selector: 'div[hlmSidebarGroupContent]',
+  exportAs: 'hlmSidebarGroupContent',
+  host: {
+    'data-slot': 'sidebar-group-content',
+    'data-sidebar': 'group-content',
+  },
 })
 export class HlmSidebarGroupContent {
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
-	protected readonly _computedClass = computed(() => hlm('w-full text-sm', this.userClass()));
+  constructor() {
+    classes(() => 'text-sm w-full');
+  }
 }

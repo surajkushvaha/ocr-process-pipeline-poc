@@ -1,12 +1,16 @@
-import { computed, Directive, input } from '@angular/core';
-import { hlm } from '@spartan-ng/helm/utils';
-import type { ClassValue } from 'clsx';
+import { Directive } from '@angular/core';
+import { classes } from '@spartan-ng/helm/utils';
 
 @Directive({
-	selector: '[hlmItemGroup],hlm-item-group',
-	host: { 'data-slot': 'item-group', '[class]': '_computedClass()' },
+  selector: '[hlmItemGroup],hlm-item-group',
+  exportAs: 'hlmItemGroup',
+  host: { 'data-slot': 'item-group' },
 })
 export class HlmItemGroup {
-	public readonly userClass = input<ClassValue>('', { alias: 'class' });
-	protected readonly _computedClass = computed(() => hlm('group/item-group flex flex-col', this.userClass()));
+  constructor() {
+    classes(
+      () =>
+        'gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2 group/item-group flex w-full flex-col',
+    );
+  }
 }
