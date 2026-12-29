@@ -2,7 +2,7 @@
 
 ## What's Included in Docker Images
 ✅ Nginx (containerized)
-✅ Python 3.11
+✅ Python 3.13
 ✅ Bun (for building Angular)
 ✅ Flask backend
 ✅ Angular frontend
